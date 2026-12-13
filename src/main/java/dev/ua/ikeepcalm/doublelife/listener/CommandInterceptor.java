@@ -2,6 +2,7 @@ package dev.ua.ikeepcalm.doublelife.listener;
 
 import dev.ua.ikeepcalm.doublelife.DoubleLife;
 import dev.ua.ikeepcalm.doublelife.domain.model.SessionData;
+import dev.ua.ikeepcalm.doublelife.util.CommandNames;
 import dev.ua.ikeepcalm.doublelife.util.ComponentUtil;
 import net.luckperms.api.model.user.User;
 import org.bukkit.entity.Player;
@@ -25,20 +26,12 @@ public class CommandInterceptor implements Listener {
     public void onCommandPreprocess(PlayerCommandPreprocessEvent event) {
         Player player = event.getPlayer();
         String raw = event.getMessage();
-        String command = raw.toLowerCase();
-
-        if (command.startsWith("/")) {
-            command = command.substring(1);
-        }
-
-        String[] parts = command.trim().split("\\s+", 2);
-        // strip "namespace:" so /coreprotect:co can't bypass the restriction list
-        String baseCommand = parts[0].substring(parts[0].indexOf(':') + 1);
-        String normalized = parts.length == 2 ? baseCommand + " " + parts[1] : baseCommand;
+        // Namespace prefixes (minecraft:tp) and aliases resolve to the same names as the plain label.
+        CommandNames.Parsed command = CommandNames.parse(raw);
 
         // Block /op targeting non-whitelisted players
-        if (baseCommand.equals("op") && parts.length == 2) {
-            String target = parts[1].trim();
+        if (command.is("op") && command.firstArg() != null) {
+            String target = command.firstArg();
             if (plugin.getOpGuardService().shouldBlockOpCommand(target)) {
                 event.setCancelled(true);
                 player.sendMessage(ComponentUtil.error(
@@ -55,15 +48,16 @@ public class CommandInterceptor implements Listener {
             return;
         }
 
-        if (isRestrictedCommand(player, normalized)) {
+        if (isRestrictedCommand(player, command)) {
             event.setCancelled(true);
             player.sendMessage(ComponentUtil.error(plugin.getLangConfig().getMessage("command.restricted", player)));
             player.sendMessage(ComponentUtil.warning(plugin.getLangConfig().getMessage("command.doublelife-required", player)));
         }
     }
     
-    private boolean isRestrictedCommand(Player player, String command) {
-        if (plugin.getPluginConfig().getAlwaysAllowedCommands().stream().anyMatch(entry -> matches(command, entry))) {
+    private boolean isRestrictedCommand(Player player, CommandNames.Parsed command) {
+        String typed = command.full();
+        if (plugin.getPluginConfig().getAlwaysAllowedCommands().stream().anyMatch(entry -> matches(typed, entry))) {
             return false;
         }
         Map<String, List<String>> groupCommands = plugin.getPluginConfig().getGroupCommands();
@@ -76,7 +70,8 @@ public class CommandInterceptor implements Listener {
         for (String group : groupCommands.keySet()) {
             if (user.getInheritedGroups(user.getQueryOptions()).contains(plugin.getLuckPerms().getGroupManager().getGroup(group))) {
                 List<String> restrictedCommands = groupCommands.get(group);
-                if (restrictedCommands.stream().anyMatch(entry -> matches(command, entry))) {
+                if (command.matchesAny(restrictedCommands)
+                        || restrictedCommands.stream().anyMatch(entry -> matches(typed, entry))) {
                     return true;
                 }
             }

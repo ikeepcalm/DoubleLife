@@ -38,6 +38,7 @@ public class DoubleLife extends JavaPlugin {
     private OpGuardService opGuardService;
     private HistoryService historyService;
     private LiteCommands<CommandSender> liteCommands;
+    private ActivityListener activityListener;
 
     @Override
     public void onEnable() {
@@ -79,6 +80,7 @@ public class DoubleLife extends JavaPlugin {
     public void onDisable() {
         if (sessionManager != null) {
             try {
+                // Ends every session synchronously so the real inventory is restored before the server saves it.
                 sessionManager.endAllSessions();
             } catch (Exception e) {
                 getLogger().severe("Error during session cleanup: " + e.getMessage());
@@ -116,7 +118,7 @@ public class DoubleLife extends JavaPlugin {
     }
 
     private void registerListeners() {
-        getServer().getPluginManager().registerEvents(new ActivityListener(this), this);
+        getServer().getPluginManager().registerEvents(activityListener = new ActivityListener(this), this);
         getServer().getPluginManager().registerEvents(new CommandInterceptor(this), this);
         getServer().getPluginManager().registerEvents(new PlayerJoinListener(this), this);
     }

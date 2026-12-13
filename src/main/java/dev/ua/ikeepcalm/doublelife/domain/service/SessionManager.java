@@ -15,6 +15,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -23,6 +26,9 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public class SessionManager {
+
+    /** Marks a backup whose snapshot was already returned to the player. */
+    private static final String RESTORED_KEY = "restoredSession";
 
     private final DoubleLife plugin;
     private final Map<UUID, SessionData> activeSessions = new ConcurrentHashMap<>();
@@ -105,6 +111,9 @@ public class SessionManager {
             deleteBackup(player.getUniqueId());
         }
 
+        if (plugin.getActivityListener() != null) {
+            plugin.getActivityListener().flushBlocks(player.getUniqueId(), session);
+        }
         plugin.getSessionReporter().report(session, player.getName());
         cooldowns.put(player.getUniqueId(), System.currentTimeMillis() + plugin.getPluginConfig().getCooldownDuration() * 1000L);
 
@@ -232,17 +241,35 @@ public class SessionManager {
     }
 
     private boolean hasBackup(UUID playerId) {
-        return backupFile(playerId).exists();
+        return backupFile(playerId).exists() && !isRestoredBackup(playerId);
+    }
+
+    /** True once a snapshot has been given back but its file could not be removed. */
+    private boolean isRestoredBackup(UUID playerId) {
+        try {
+            return YamlConfiguration.loadConfiguration(backupFile(playerId)).getBoolean(RESTORED_KEY);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private boolean writeBackup(SessionData session) {
+        UUID playerId = session.getPlayerId();
+        File destination = backupFile(playerId);
+        File temp = new File(backupFolder, playerId + ".tmp");
         try {
             YamlConfiguration yaml = new YamlConfiguration();
             yaml.set("session", session);
-            yaml.save(backupFile(session.getPlayerId()));
+            // Write beside the real file and swap it in, so a failed write cannot truncate the snapshot
+            yaml.save(temp);
+            try {
+                Files.move(temp.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException notAtomic) {
+                Files.move(temp.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
             return true;
         } catch (Exception e) {
-            plugin.getLogger().severe("Failed to write session backup for " + session.getPlayerId() + ": " + e.getMessage());
+            plugin.getLogger().severe("Failed to write session backup for " + playerId + ": " + e.getMessage());
             return false;
         }
     }
@@ -258,7 +285,20 @@ public class SessionManager {
     }
 
     private void deleteBackup(UUID playerId) {
-        backupFile(playerId).delete();
+        File file = backupFile(playerId);
+        if (file.delete()) {
+            return;
+        }
+        // Keep the snapshot but remember it was restored, so a later join does not roll the player back again
+        try {
+            YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+            yaml.set(RESTORED_KEY, true);
+            yaml.save(file);
+        } catch (Exception marked) {
+            plugin.getLogger().severe("Could not mark restored backup for " + playerId + " as used: " + marked.getMessage());
+            return;
+        }
+        plugin.getLogger().warning("Backup for " + playerId + " could not be deleted; it is marked as restored and will be ignored.");
     }
 
     private void startTimer(Player player, SessionData session) {
