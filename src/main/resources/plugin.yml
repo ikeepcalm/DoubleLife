@@ -1,7 +1,7 @@
 name: DoubleLife
 version: ${version}
 main: dev.ua.ikeepcalm.doublelife.DoubleLife
-api-version: '26.3'
+api-version: '26.4'
 authors: [ikeepcalm]
 description: Limited admin mode plugin with comprehensive activity logging
 
