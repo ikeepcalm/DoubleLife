@@ -13,4 +13,5 @@ permissions:
 jobs:
   release:
     uses: mc-mysterria/.github/.github/workflows/plugin-release.yml@main
-    secrets: inherit
+    secrets:
+      JARS_DEPLOY_KEY: ${{ secrets.JARS_DEPLOY_KEY }}
