@@ -35,8 +35,7 @@ entry-commands:
 
 # Commands executed when leaving Double Life mode (also on quit, kick and timeout)
 # Prefix with "player:" to run the command as the player instead of the console
-exit-commands:
-  - "player:co inspect off"
+exit-commands: []
 
 # Group Command Restrictions (for Default mode)
 # Commands listed here require DoubleLife mode to execute
@@ -48,7 +47,7 @@ group-commands:
     - "tpa"
     - "tphere"
     - "co"
-    - "coreprotect"
+    - "hawkeye"
     - "gm"
     - "gamemode"
   administrator:
@@ -56,7 +55,7 @@ group-commands:
     - "tpa" 
     - "tphere"
     - "co"
-    - "coreprotect"
+    - "hawkeye"
     - "gm"
     - "gamemode"
     - "give"
@@ -140,8 +139,8 @@ risk:
     - "/effect"
     - "gamemode creative"
     - "gm c"
-    - "/co restore"
-    - "/co rollback"
+    - '(co|hawkeye) (restore|rs)\b'
+    - '(co|hawkeye) (rollback|rb)\b'
 
 # Notification behaviour
 notifications:

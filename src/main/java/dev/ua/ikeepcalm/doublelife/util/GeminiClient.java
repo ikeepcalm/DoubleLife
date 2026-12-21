@@ -84,7 +84,7 @@ public class GeminiClient {
         sb.append("You audit staff admin sessions on a Minecraft RPG server. ");
         sb.append("Staff enter this mode to do their job, and NORMAL staff work includes: restoring lost items to players ");
         sb.append("(giving items, putting items into chests, inventory rollbacks), granting effects or items to other players ");
-        sb.append("for tickets, inspecting and rolling back blocks with CoreProtect (/co), teleporting to players or places, ");
+        sb.append("for tickets, inspecting and rolling back blocks with Hawkeye (/co), teleporting to players or places, ");
         sb.append("changing gamemode, and testing features. None of that is abuse on its own.\n");
         sb.append("Abuse means the staff member benefits themselves or friends without a ticket: giving items or effects to ");
         sb.append("themselves, moving spawned items into their own storage, handing items to a friend with no stated reason, ");

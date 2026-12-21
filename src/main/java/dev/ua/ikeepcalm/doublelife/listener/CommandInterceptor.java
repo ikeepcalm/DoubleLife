@@ -32,7 +32,7 @@ public class CommandInterceptor implements Listener {
         }
 
         String[] parts = command.trim().split("\\s+", 2);
-        // strip "namespace:" so /coreprotect:co can't bypass the restriction list
+        // strip "namespace:" so /hawkeye:co can't bypass the restriction list
         String baseCommand = parts[0].substring(parts[0].indexOf(':') + 1);
         String normalized = parts.length == 2 ? baseCommand + " " + parts[1] : baseCommand;
 
