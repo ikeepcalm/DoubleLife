@@ -8,6 +8,7 @@ import dev.ua.ikeepcalm.doublelife.DoubleLife;
 import dev.ua.ikeepcalm.doublelife.domain.model.SessionRecord;
 import dev.ua.ikeepcalm.doublelife.domain.model.source.ActivityType;
 import dev.ua.ikeepcalm.doublelife.domain.model.source.RiskLevel;
+import dev.ua.ikeepcalm.doublelife.util.ChatLine;
 import dev.ua.ikeepcalm.doublelife.util.ComponentUtil;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -47,7 +48,7 @@ public class HistoryGUI {
         OfflinePlayer target = Bukkit.getOfflinePlayerIfCached(nameFilter);
         List<SessionRecord> records = target == null ? List.of() : plugin.getHistoryService().sessionsOf(target.getUniqueId());
         if (records.isEmpty()) {
-            viewer.sendMessage(ComponentUtil.warning(plugin.getLangConfig().getMessage("history.not-found", viewer, nameFilter)));
+            ChatLine.WARNING.send(viewer, plugin.getLangConfig().getMessage("history.not-found", viewer, nameFilter));
         } else {
             openSessions(viewer, records, false, null);
         }

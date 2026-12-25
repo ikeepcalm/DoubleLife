@@ -3,7 +3,7 @@ package dev.ua.ikeepcalm.doublelife.listener;
 import dev.ua.ikeepcalm.doublelife.DoubleLife;
 import dev.ua.ikeepcalm.doublelife.domain.model.SessionData;
 import dev.ua.ikeepcalm.doublelife.util.CommandNames;
-import dev.ua.ikeepcalm.doublelife.util.ComponentUtil;
+import dev.ua.ikeepcalm.doublelife.util.ChatLine;
 import net.luckperms.api.model.user.User;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -34,8 +34,8 @@ public class CommandInterceptor implements Listener {
             String target = command.firstArg();
             if (plugin.getOpGuardService().shouldBlockOpCommand(target)) {
                 event.setCancelled(true);
-                player.sendMessage(ComponentUtil.error(
-                        "Cannot op '" + target + "' — they are not on the DoubleLife op-whitelist."));
+                ChatLine.WARNING.send(player,
+                        "Cannot op '" + target + "' — they are not on the DoubleLife op-whitelist.");
                 plugin.getLogger().warning("[DoubleLife] " + player.getName()
                         + " attempted to op non-whitelisted player: " + target);
                 return;
@@ -50,8 +50,8 @@ public class CommandInterceptor implements Listener {
 
         if (isRestrictedCommand(player, command)) {
             event.setCancelled(true);
-            player.sendMessage(ComponentUtil.error(plugin.getLangConfig().getMessage("command.restricted", player)));
-            player.sendMessage(ComponentUtil.warning(plugin.getLangConfig().getMessage("command.doublelife-required", player)));
+            ChatLine.WARNING.send(player, plugin.getLangConfig().getMessage("command.restricted", player));
+            ChatLine.WARNING.send(player, plugin.getLangConfig().getMessage("command.doublelife-required", player));
         }
     }
     

@@ -4,7 +4,9 @@ import dev.ua.ikeepcalm.doublelife.DoubleLife;
 import dev.ua.ikeepcalm.doublelife.domain.model.PlayerState;
 import dev.ua.ikeepcalm.doublelife.domain.model.SessionData;
 import dev.ua.ikeepcalm.doublelife.domain.model.source.DoubleLifeMode;
+import dev.ua.ikeepcalm.doublelife.util.ChatLine;
 import dev.ua.ikeepcalm.doublelife.util.ComponentUtil;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.bossbar.BossBar;
 import net.luckperms.api.model.user.User;
 import net.luckperms.api.node.types.PermissionNode;
@@ -64,7 +66,7 @@ public class SessionManager {
 
         // Never touch the inventory unless the real one is safely on disk first
         if (!writeBackup(session)) {
-            player.sendMessage(ComponentUtil.error(plugin.getLangConfig().getMessage("session.backup-failed", player)));
+            ChatLine.WARNING.send(player, plugin.getLangConfig().getMessage("session.backup-failed", player));
             return;
         }
         activeSessions.put(player.getUniqueId(), session);
@@ -81,9 +83,9 @@ public class SessionManager {
         createBossBar(player, mode);
 
         String modeMessage = mode == DoubleLifeMode.TURBO ? "session.turbo-start-success" : "session.default-start-success";
-        player.sendMessage(ComponentUtil.success(plugin.getLangConfig().getMessage(modeMessage, player)));
+        ChatLine.INFO.send(player, Component.text(plugin.getLangConfig().getMessage(modeMessage, player), ChatLine.SUCCESS));
         if (reason == null) {
-            player.sendMessage(ComponentUtil.info(plugin.getLangConfig().getMessage("session.reason-hint", player)));
+            ChatLine.INFO.send(player, plugin.getLangConfig().getMessage("session.reason-hint", player));
         }
         plugin.getLogger().info(plugin.getLangConfig().getMessage("log.session-started", player.getName(), mode.getDisplayName()));
     }
@@ -117,7 +119,7 @@ public class SessionManager {
         plugin.getSessionReporter().report(session, player.getName());
         cooldowns.put(player.getUniqueId(), System.currentTimeMillis() + plugin.getPluginConfig().getCooldownDuration() * 1000L);
 
-        player.sendMessage(ComponentUtil.success(plugin.getLangConfig().getMessage("session.end-success", player)));
+        ChatLine.INFO.send(player, Component.text(plugin.getLangConfig().getMessage("session.end-success", player), ChatLine.SUCCESS));
         plugin.getLogger().info(plugin.getLangConfig().getMessage("log.session-ended", player.getName()));
     }
 
@@ -156,7 +158,7 @@ public class SessionManager {
             if (restoreState(player, session)) {
                 deleteBackup(playerId);
                 // not reported: the activity log lived in memory and is gone, a "clean" report would mislead reviewers
-                player.sendMessage(ComponentUtil.warning(plugin.getLangConfig().getMessage("session.recovered", player)));
+                ChatLine.WARNING.send(player, plugin.getLangConfig().getMessage("session.recovered", player));
                 plugin.getLogger().warning("Recovered interrupted " + session.getMode().getDisplayName() + " session for " + player.getName()
                         + " (started " + session.getStartTime() + ", reason: " + session.getReason() + "); its activity log was lost");
             }
@@ -305,12 +307,12 @@ public class SessionManager {
         BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             long remaining = getRemainingSeconds(session);
             if (remaining <= 0) {
-                player.sendMessage(ComponentUtil.warning(plugin.getLangConfig().getMessage("session.max-duration-reached", player)));
+                ChatLine.WARNING.send(player, plugin.getLangConfig().getMessage("session.max-duration-reached", player));
                 endSession(player);
                 return;
             }
             if (remaining == 60) {
-                player.sendMessage(ComponentUtil.warning(plugin.getLangConfig().getMessage("session.ending-soon", player)));
+                ChatLine.WARNING.send(player, plugin.getLangConfig().getMessage("session.ending-soon", player));
             }
             updateBossBar(player, session, remaining);
         }, 0L, 20L);
@@ -380,7 +382,7 @@ public class SessionManager {
 
         session.extendSession(additionalMinutes);
         updateBossBar(player, session, getRemainingSeconds(session));
-        player.sendMessage(ComponentUtil.success(plugin.getLangConfig().getMessage("session.extended-success", player, additionalMinutes)));
+        ChatLine.INFO.send(player, Component.text(plugin.getLangConfig().getMessage("session.extended-success", player, additionalMinutes), ChatLine.SUCCESS));
         plugin.getLogger().info("Extended session for " + player.getName() + " by " + additionalMinutes + " minutes");
         return true;
     }

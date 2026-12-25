@@ -38,58 +38,6 @@ public class ComponentUtil {
     }
 
     /**
-     * Creates the main plugin prefix with gradient
-     */
-    public static Component pluginPrefix() {
-        return Component.text()
-                .append(Component.text("[", NamedTextColor.DARK_GRAY))
-                .append(gradient("DoubleLife", "#FFD700", "#FF6B35"))
-                .append(Component.text("]", NamedTextColor.DARK_GRAY))
-                .append(Component.space())
-                .build();
-    }
-
-    /**
-     * Creates a success message with prefix
-     */
-    public static Component success(String message) {
-        return Component.text()
-                .append(pluginPrefix())
-                .append(Component.text(message, SUCCESS_COLOR))
-                .build();
-    }
-
-    /**
-     * Creates a warning message with prefix
-     */
-    public static Component warning(String message) {
-        return Component.text()
-                .append(pluginPrefix())
-                .append(Component.text(message, WARNING_COLOR))
-                .build();
-    }
-
-    /**
-     * Creates an error message with prefix
-     */
-    public static Component error(String message) {
-        return Component.text()
-                .append(pluginPrefix())
-                .append(Component.text(message, ERROR_COLOR))
-                .build();
-    }
-
-    /**
-     * Creates an info message with prefix
-     */
-    public static Component info(String message) {
-        return Component.text()
-                .append(pluginPrefix())
-                .append(Component.text(message, NamedTextColor.WHITE))
-                .build();
-    }
-
-    /**
      * Creates a title component with gradient and styling
      */
     public static Component title(String text) {

@@ -15,7 +15,9 @@ import dev.ua.ikeepcalm.doublelife.domain.service.SessionManager;
 import dev.ua.ikeepcalm.doublelife.gui.DoubleLifeGUI;
 import dev.ua.ikeepcalm.doublelife.gui.HistoryGUI;
 import dev.ua.ikeepcalm.doublelife.gui.ReasonDialog;
+import dev.ua.ikeepcalm.doublelife.util.ChatLine;
 import dev.ua.ikeepcalm.doublelife.util.ComponentUtil;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
@@ -70,7 +72,7 @@ public class DoubleLifeCommand {
         if (!checkCanStart(player, mode)) return;
         dialog.ask(player, "dialog.start", reason -> {
             if (reason.isEmpty() && plugin.getPluginConfig().isRequireReason()) {
-                player.sendMessage(ComponentUtil.error(msg("session.reason-required", player)));
+                ChatLine.WARNING.send(player, msg("session.reason-required", player));
                 return;
             }
             tryStart(player, mode, reason);
@@ -85,7 +87,7 @@ public class DoubleLifeCommand {
     private boolean checkCanStart(Player player, DoubleLifeMode mode) {
         SessionManager sessions = plugin.getSessionManager();
         if (sessions.hasActiveSession(player)) {
-            player.sendMessage(ComponentUtil.error(msg("session.already-active", player)));
+            ChatLine.WARNING.send(player, msg("session.already-active", player));
             return false;
         }
         if (sessions.canStartSession(player, mode)) {
@@ -93,11 +95,11 @@ public class DoubleLifeCommand {
         }
         long cooldown = sessions.getRemainingCooldown(player);
         if (cooldown > 0) {
-            player.sendMessage(ComponentUtil.error(plugin.getLangConfig().getMessage("session.on-cooldown", player, cooldown)));
+            ChatLine.WARNING.send(player, plugin.getLangConfig().getMessage("session.on-cooldown", player, cooldown));
         } else if (mode == DoubleLifeMode.TURBO && !player.hasPermission("doublelife.turbo")) {
-            player.sendMessage(ComponentUtil.error(msg("session.turbo-permission-required", player)));
+            ChatLine.WARNING.send(player, msg("session.turbo-permission-required", player));
         } else {
-            player.sendMessage(ComponentUtil.error(msg("session.cannot-start", player)));
+            ChatLine.WARNING.send(player, msg("session.cannot-start", player));
         }
         return false;
     }
@@ -134,7 +136,7 @@ public class DoubleLifeCommand {
         SessionData session = requireSession(player);
         if (session == null) return;
         session.logActivity(ActivityType.NOTE, text, "");
-        player.sendMessage(ComponentUtil.success(msg("session.note-added", player)));
+        ChatLine.INFO.send(player, Component.text(msg("session.note-added", player), ChatLine.SUCCESS));
     }
 
     @Execute(name = "prolong", aliases = {"extend"})
@@ -142,12 +144,12 @@ public class DoubleLifeCommand {
     public void prolong(@Context Player player, @Arg int minutes) {
         if (requireSession(player) == null) return;
         if (minutes <= 0) {
-            player.sendMessage(ComponentUtil.error(msg("session.extend-invalid", player)));
+            ChatLine.WARNING.send(player, msg("session.extend-invalid", player));
             return;
         }
         if (!plugin.getSessionManager().prolongSession(player, minutes)) {
-            player.sendMessage(ComponentUtil.error(plugin.getLangConfig().getMessage("session.extend-limit", player,
-                    plugin.getPluginConfig().getMaxExtension())));
+            ChatLine.WARNING.send(player, plugin.getLangConfig().getMessage("session.extend-limit", player,
+                    plugin.getPluginConfig().getMaxExtension()));
         }
     }
 
@@ -155,13 +157,13 @@ public class DoubleLifeCommand {
     @Permission("doublelife.admin")
     public void forceEnd(@Context CommandSender sender, @Arg Player target) {
         if (!plugin.getSessionManager().hasActiveSession(target)) {
-            sender.sendMessage(ComponentUtil.warning(msg("status.no-session", sender) + ": " + target.getName()));
+            ChatLine.WARNING.send(sender, msg("status.no-session", sender) + ": " + target.getName());
             return;
         }
         plugin.getSessionManager().getSession(target).logActivity(ActivityType.NOTE, "Force-ended by " + sender.getName(), "");
         plugin.getSessionManager().endSession(target);
-        target.sendMessage(ComponentUtil.warning(plugin.getLangConfig().getMessage("session.force-ended-target", target, sender.getName())));
-        sender.sendMessage(ComponentUtil.success(plugin.getLangConfig().getMessage("session.force-ended", sender, target.getName())));
+        ChatLine.WARNING.send(target, plugin.getLangConfig().getMessage("session.force-ended-target", target, sender.getName()));
+        ChatLine.INFO.send(sender, Component.text(plugin.getLangConfig().getMessage("session.force-ended", sender, target.getName()), ChatLine.SUCCESS));
     }
 
     @Execute(name = "list")
@@ -169,16 +171,16 @@ public class DoubleLifeCommand {
     public void list(@Context CommandSender sender) {
         var sessions = plugin.getSessionManager().getActiveSessions();
         if (sessions.isEmpty()) {
-            sender.sendMessage(ComponentUtil.info(msg("list.empty", sender)));
+            ChatLine.INFO.send(sender, msg("list.empty", sender));
             return;
         }
-        sender.sendMessage(ComponentUtil.gradient(msg("list.header", sender), "#FFD700", "#FF6B35"));
+        ChatLine.INFO.send(sender, msg("list.header", sender));
         for (SessionData session : sessions) {
             OfflinePlayer player = Bukkit.getOfflinePlayer(session.getPlayerId());
-            sender.sendMessage(ComponentUtil.info(plugin.getLangConfig().getMessage("list.entry", sender,
+            ChatLine.INFO.send(sender, plugin.getLangConfig().getMessage("list.entry", sender,
                     player.getName(), session.getMode().getDisplayName(),
                     ComponentUtil.clock(plugin.getSessionManager().getRemainingSeconds(session)),
-                    session.getReason() != null ? session.getReason() : "-")));
+                    session.getReason() != null ? session.getReason() : "-"));
         }
     }
 
@@ -193,32 +195,31 @@ public class DoubleLifeCommand {
     public void status(@Context CommandSender sender, @OptionalArg Player target) {
         Player checkPlayer = target != null ? target : sender instanceof Player p ? p : null;
         if (checkPlayer == null) {
-            sender.sendMessage(ComponentUtil.error("Please specify a player!"));
+            ChatLine.WARNING.send(sender, "Please specify a player!");
             return;
         }
 
         SessionData session = plugin.getSessionManager().getSession(checkPlayer);
         if (session == null) {
-            sender.sendMessage(ComponentUtil.warning(msg("status.no-session", sender) + ": " + checkPlayer.getName()));
+            ChatLine.WARNING.send(sender, msg("status.no-session", sender) + ": " + checkPlayer.getName());
             return;
         }
 
-        sender.sendMessage(ComponentUtil.gradient("=== Double Life Status ===", "#FFD700", "#FF6B35"));
-        sender.sendMessage(ComponentUtil.info("Player: " + checkPlayer.getName()));
-        sender.sendMessage(ComponentUtil.info("Mode: " + session.getMode().getDisplayName()));
-        sender.sendMessage(ComponentUtil.info("Reason: " + (session.getReason() != null ? session.getReason() : "-")));
-        sender.sendMessage(ComponentUtil.info(plugin.getLangConfig().getMessage("status.session-duration", sender,
-                ComponentUtil.clock(session.getDuration().getSeconds()))));
-        sender.sendMessage(ComponentUtil.info(plugin.getLangConfig().getMessage("status.remaining-time", sender,
-                ComponentUtil.clock(plugin.getSessionManager().getRemainingSeconds(session)))));
-        sender.sendMessage(ComponentUtil.info("Activities logged: " + session.getActivities().size()));
+        ChatLine.INFO.send(sender, "Player: " + checkPlayer.getName());
+        ChatLine.INFO.send(sender, "Mode: " + session.getMode().getDisplayName());
+        ChatLine.INFO.send(sender, "Reason: " + (session.getReason() != null ? session.getReason() : "-"));
+        ChatLine.INFO.send(sender, plugin.getLangConfig().getMessage("status.session-duration", sender,
+                ComponentUtil.clock(session.getDuration().getSeconds())));
+        ChatLine.INFO.send(sender, plugin.getLangConfig().getMessage("status.remaining-time", sender,
+                ComponentUtil.clock(plugin.getSessionManager().getRemainingSeconds(session))));
+        ChatLine.INFO.send(sender, "Activities logged: " + session.getActivities().size());
     }
 
     @Execute(name = "reload")
     @Permission("doublelife.admin")
     public void reload(@Context CommandSender sender) {
         plugin.reload();
-        sender.sendMessage(ComponentUtil.success(msg("messages.reload-success", sender)));
+        ChatLine.INFO.send(sender, Component.text(msg("messages.reload-success", sender), ChatLine.SUCCESS));
     }
 
     @Execute(name = "help")
@@ -229,7 +230,7 @@ public class DoubleLifeCommand {
     private SessionData requireSession(Player player) {
         SessionData session = plugin.getSessionManager().getSession(player);
         if (session == null) {
-            player.sendMessage(ComponentUtil.error(msg("session.no-active-session", player)));
+            ChatLine.WARNING.send(player, msg("session.no-active-session", player));
         }
         return session;
     }
@@ -239,19 +240,19 @@ public class DoubleLifeCommand {
     }
 
     private void sendHelp(CommandSender sender) {
-        sender.sendMessage(ComponentUtil.gradient(msg("help.header", sender), "#FFD700", "#FF6B35"));
+        ChatLine.INFO.send(sender, msg("help.header", sender));
         for (String key : new String[]{"help.gui", "help.start", "help.turbo", "help.end", "help.note", "help.status", "help.list"}) {
-            sender.sendMessage(ComponentUtil.info(msg(key, sender)));
+            ChatLine.INFO.send(sender, msg(key, sender));
         }
         if (sender.hasPermission("doublelife.prolong")) {
-            sender.sendMessage(ComponentUtil.info(msg("help.prolong", sender)));
+            ChatLine.INFO.send(sender, msg("help.prolong", sender));
         }
         if (sender.hasPermission("doublelife.history")) {
-            sender.sendMessage(ComponentUtil.info(msg("help.history", sender)));
+            ChatLine.INFO.send(sender, msg("help.history", sender));
         }
         if (sender.hasPermission("doublelife.admin")) {
-            sender.sendMessage(ComponentUtil.info(msg("help.forceend", sender)));
-            sender.sendMessage(ComponentUtil.info(msg("help.reload", sender)));
+            ChatLine.INFO.send(sender, msg("help.forceend", sender));
+            ChatLine.INFO.send(sender, msg("help.reload", sender));
         }
     }
 }

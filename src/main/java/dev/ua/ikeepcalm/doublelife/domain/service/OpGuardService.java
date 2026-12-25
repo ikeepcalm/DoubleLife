@@ -1,8 +1,7 @@
 package dev.ua.ikeepcalm.doublelife.domain.service;
 
 import dev.ua.ikeepcalm.doublelife.DoubleLife;
-import dev.ua.ikeepcalm.doublelife.util.ComponentUtil;
-import net.kyori.adventure.text.Component;
+import dev.ua.ikeepcalm.doublelife.util.ChatLine;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -43,19 +42,18 @@ public class OpGuardService {
 
         player.setOp(false);
 
-        player.sendMessage(ComponentUtil.error(
+        ChatLine.WARNING.send(player,
                 "Your operator status has been revoked by DoubleLife's op-whitelist. " +
-                "Contact a server owner if this is an error."));
+                "Contact a server owner if this is an error.");
 
         String warning = "[DoubleLife] Revoked operator status from " + player.getName()
                 + " — not on the op-whitelist.";
         plugin.getLogger().warning(warning);
 
-        Component adminAlert = ComponentUtil.warning(
-                player.getName() + " had operator status revoked (not on op-whitelist).");
+        String adminAlert = player.getName() + " had operator status revoked (not on op-whitelist).";
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (online.hasPermission("doublelife.admin")) {
-                online.sendMessage(adminAlert);
+                ChatLine.WARNING.send(online, adminAlert);
             }
         }
     }

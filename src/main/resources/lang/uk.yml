@@ -163,7 +163,7 @@ help:
   list: "/doublelife list - Показати активні сесії"
   history: "/doublelife history [гравець] - Переглянути записані сесії"
   forceend: "/doublelife forceend <гравець> - Завершити чужу сесію"
-  header: "=== Команди Double Life ==="
+  header: "Команди:"
   start: "/doublelife start [причина] - Розпочати стандартну сесію"
   turbo: "/doublelife turbo [причина] - Розпочати турбо-сесію"
   end: "/doublelife end [підсумок] - Завершити поточну адмін-сесію"
@@ -207,7 +207,7 @@ dialog:
 
 # Список активних сесій
 list:
-  header: "=== Активні сесії Double Life ==="
+  header: "Активні сесії:"
   entry: "{0} - {1} - залишилось {2} - {3}"
   empty: "Немає активних сесій."
 

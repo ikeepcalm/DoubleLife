@@ -2,6 +2,7 @@ package dev.ua.ikeepcalm.doublelife;
 
 import dev.rollczi.litecommands.LiteCommands;
 import dev.rollczi.litecommands.bukkit.LiteBukkitFactory;
+import dev.rollczi.litecommands.message.LiteMessages;
 import dev.ua.ikeepcalm.doublelife.command.DoubleLifeCommand;
 import dev.ua.ikeepcalm.doublelife.config.PluginConfig;
 import dev.ua.ikeepcalm.doublelife.domain.service.SessionManager;
@@ -15,10 +16,12 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.serialization.ConfigurationSerialization;
 import dev.ua.ikeepcalm.doublelife.domain.service.HistoryService;
 import dev.ua.ikeepcalm.doublelife.domain.service.OpGuardService;
+import dev.ua.ikeepcalm.doublelife.util.ChatLine;
 import dev.ua.ikeepcalm.doublelife.util.GeminiClient;
 import dev.ua.ikeepcalm.doublelife.util.SessionReporter;
 import dev.ua.ikeepcalm.doublelife.util.WebhookUtil;
 import lombok.Getter;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.luckperms.api.LuckPerms;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -114,6 +117,10 @@ public class DoubleLife extends JavaPlugin {
     private void registerCommands() {
         this.liteCommands = LiteBukkitFactory.builder()
                 .commands(new DoubleLifeCommand(this))
+                .message(LiteMessages.MISSING_PERMISSIONS, (invocation, missing) -> langConfig.getMessage("messages.no-permission", invocation.sender()))
+                .message(LiteMessages.INVALID_USAGE, (invocation, usage) -> langConfig.getMessage("messages.unknown-command", invocation.sender()))
+                .result(String.class, (invocation, refusal, chain) -> ChatLine.WARNING.send(invocation.sender(),
+                        LegacyComponentSerializer.legacyAmpersand().deserialize(refusal)))
                 .build();
     }
 

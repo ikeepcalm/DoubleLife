@@ -163,7 +163,7 @@ help:
   list: "/doublelife list - Show active sessions"
   history: "/doublelife history [player] - Browse recorded sessions"
   forceend: "/doublelife forceend <player> - End someone's session"
-  header: "=== Double Life Commands ==="
+  header: "Commands:"
   start: "/doublelife start [reason] - Start a Default mode session"
   turbo: "/doublelife turbo [reason] - Start a Turbo mode session"
   end: "/doublelife end [summary] - End your current admin session"
@@ -207,7 +207,7 @@ dialog:
 
 # Active sessions list
 list:
-  header: "=== Active Double Life Sessions ==="
+  header: "Active sessions:"
   entry: "{0} - {1} - {2} left - {3}"
   empty: "No active sessions."
 
