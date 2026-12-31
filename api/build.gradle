@@ -1,0 +1,50 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+}
+
+group = 'dev.ua.ikeepcalm'
+// Independent of the plugin version: a release cannot be republished, so every API change bumps it.
+version = '0.1.0'
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+dependencies {
+    compileOnly("io.papermc.paper:paper-api:26.4.build.+")
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release.set(25)
+}
+
+publishing {
+    publications {
+        maven(MavenPublication) {
+            from components.java
+            artifactId = 'doublelife-api'
+            pom {
+                name = 'DoubleLife API'
+                description = "Staff sessions"
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = 'nexus'
+            url = 'https://nexus.mysterria.net/repository/plugin-' + (version.endsWith('SNAPSHOT') ? 'snapshots/' : 'releases/')
+            credentials {
+                username = providers.gradleProperty('nexusUsername').orElse(providers.environmentVariable('NEXUS_USERNAME')).orNull
+                password = providers.gradleProperty('nexusPassword').orElse(providers.environmentVariable('NEXUS_PASSWORD')).orNull
+            }
+        }
+    }
+}

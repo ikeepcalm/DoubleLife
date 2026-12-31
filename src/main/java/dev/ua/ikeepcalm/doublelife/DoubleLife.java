@@ -3,6 +3,7 @@ package dev.ua.ikeepcalm.doublelife;
 import dev.rollczi.litecommands.LiteCommands;
 import dev.rollczi.litecommands.bukkit.LiteBukkitFactory;
 import dev.rollczi.litecommands.message.LiteMessages;
+import dev.ua.ikeepcalm.doublelife.api.DoubleLifeApi;
 import dev.ua.ikeepcalm.doublelife.command.DoubleLifeCommand;
 import dev.ua.ikeepcalm.doublelife.config.PluginConfig;
 import dev.ua.ikeepcalm.doublelife.domain.service.SessionManager;
@@ -24,6 +25,7 @@ import lombok.Getter;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.luckperms.api.LuckPerms;
 import org.bukkit.plugin.RegisteredServiceProvider;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 @Getter
@@ -62,6 +64,7 @@ public class DoubleLife extends JavaPlugin {
         }
 
         this.sessionManager = new SessionManager(this);
+        getServer().getServicesManager().register(DoubleLifeApi.class, sessionManager::hasActiveSession, this, ServicePriority.Normal);
         this.webhookUtil = new WebhookUtil(this);
         this.geminiClient = new GeminiClient(this);
         this.sessionReporter = new SessionReporter(this);

@@ -1,0 +1,32 @@
+name: Publish API
+
+# Publishes dev.ua.ikeepcalm:doublelife-api to nexus.mysterria.net when the API changes,
+# so plugins that compile against it build in CI. Bump `version` in
+# api/build.gradle for an API change: a release version cannot be published twice,
+# so a push that leaves the version alone is skipped.
+on:
+  push:
+    branches: [main]
+    paths: ['api/**']
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Publish
+        env:
+          NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          # Reposilite answers 409 for a release that exists; treat that as "already published".
+          ./gradlew :api:publish --no-daemon > publish.log 2>&1 && status=0 || status=$?
+          cat publish.log
+          [ "$status" = 0 ] && exit 0
+          grep -q '409' publish.log && echo "API version already published, nothing to do" || exit "$status"

@@ -1,6 +1,6 @@
 .claude
 .gradle
 .idea
-/build
+build/
 CLAUDE.md
 SPIGOT_DESCRIPTION.md

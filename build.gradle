@@ -22,6 +22,7 @@ repositories {
 }
 
 dependencies {
+    implementation project(':api')
     compileOnly 'net.luckperms:api:5.4'
     compileOnly("org.projectlombok:lombok:1.18.44")
     annotationProcessor("org.projectlombok:lombok:1.18.44")

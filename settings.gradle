@@ -1,1 +1,3 @@
 rootProject.name = 'DoubleLife'
+
+include 'api'
